@@ -1,23 +1,20 @@
 const express = require('express');
 const app = express();
-// Render usa puertos dinámicos, esto asegura que no falle
 const port = process.env.PORT || 3000;
 
-// Cambiamos 'const' por 'let' para que la memoria se pueda modificar en tiempo real
 let datosFabrica = {
     modoFabrica: "PRODUCCION",
     alarma: false,
     puerta: { estado: "CERRADA", ultimoAcceso: "10:30 AM" },
     prensa: { estado: "TRABAJANDO", ciclos: 142 },
-    generador: { estado: "NORMAL", nivelEnergia: 85 }
+    generador: { estado: "NORMAL", nivelEnergia: 100, consumo: 450 } // Consumo añadido
 };
 
-// 1. La ruta original que lee Unity cada 5 segundos
 app.get('/api/estado', (req, res) => {
     res.json(datosFabrica);
 });
 
-// 2. ¡NUEVO! La Interfaz Gráfica (Panel de Control)
+// Panel Web Actualizado
 app.get('/', (req, res) => {
     res.send(`
         <html>
@@ -31,29 +28,32 @@ app.get('/', (req, res) => {
                     .btn-green { background-color: #4CAF50; color: white; }
                     .btn-blue { background-color: #2196F3; color: white; }
                     .btn-orange { background-color: #ff9800; color: white; }
+                    .btn-yellow { background-color: #f1c40f; color: black; }
                     .panel { background: #333; padding: 20px; border-radius: 10px; display: inline-block; box-shadow: 0 4px 8px rgba(0,0,0,0.5); }
                 </style>
             </head>
             <body>
                 <div class="panel">
                     <h1>🎛️ Centro de Mando Industrial</h1>
-                    <p>Envía comandos a Unity en tiempo real</p>
                     
                     <hr style="border-color: #555; margin: 20px 0;">
-                    
-                    <h3>🚨 Alarma General (Afecta Puerta y Generador)</h3>
+                    <h3>🚨 Alarma General</h3>
                     <button class="btn-red" onclick="fetch('/api/control/alarma/on')">Activar Alarma</button>
                     <button class="btn-green" onclick="fetch('/api/control/alarma/off')">Apagar Alarma</button>
                     
                     <hr style="border-color: #555; margin: 20px 0;">
-
                     <h3>⚙️ Máquina 1: Prensa</h3>
                     <button class="btn-orange" onclick="fetch('/api/control/prensa/error')">Forzar Error</button>
                     <button class="btn-blue" onclick="fetch('/api/control/prensa/trabajando')">Reparar y Arrancar</button>
+
+                    <hr style="border-color: #555; margin: 20px 0;">
+                    <h3>⚡ Máquina 2: Generador Eléctrico</h3>
+                    <button class="btn-green" onclick="fetch('/api/control/generador/normal')">Nivel: 100% (NORMAL)</button>
+                    <button class="btn-yellow" onclick="fetch('/api/control/generador/bajo')">Nivel: 40% (BAJO_CONSUMO)</button>
+                    <button class="btn-red" onclick="fetch('/api/control/generador/critico')">Nivel: 15% (CRITICO)</button>
                 </div>
 
                 <script>
-                    // Pequeño aviso visual para confirmar que el clic funcionó
                     document.querySelectorAll('button').forEach(btn => {
                         btn.addEventListener('click', () => {
                             let originalText = btn.innerText;
@@ -67,7 +67,7 @@ app.get('/', (req, res) => {
     `);
 });
 
-// 3. ¡NUEVO! Rutas de Acción (Las que ejecutan los botones en secreto)
+// Rutas de Control Originales
 app.get('/api/control/alarma/:estado', (req, res) => {
     datosFabrica.alarma = req.params.estado === 'on';
     res.send("Alarma actualizada");
@@ -78,6 +78,18 @@ app.get('/api/control/prensa/:estado', (req, res) => {
     res.send("Prensa actualizada");
 });
 
+// NUEVAS: Rutas de control del Generador
+app.get('/api/control/generador/:modo', (req, res) => {
+    if (req.params.modo === 'normal') {
+        datosFabrica.generador = { estado: "NORMAL", nivelEnergia: 100, consumo: 450 };
+    } else if (req.params.modo === 'bajo') {
+        datosFabrica.generador = { estado: "BAJO_CONSUMO", nivelEnergia: 40, consumo: 210 };
+    } else if (req.params.modo === 'critico') {
+        datosFabrica.generador = { estado: "CRITICO", nivelEnergia: 15, consumo: 85 };
+    }
+    res.send("Generador actualizado");
+});
+
 app.listen(port, () => {
-    console.log('Servidor web y API corriendo en el puerto ' + port);
+    console.log(`Servidor web corriendo en puerto ${port}`);
 });
