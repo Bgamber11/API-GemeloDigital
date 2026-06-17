@@ -79,5 +79,5 @@ app.get('/api/control/prensa/:estado', (req, res) => {
 });
 
 app.listen(port, () => {
-    console.log(\`Servidor web y API corriendo en el puerto \${port}\`);
+    console.log('Servidor web y API corriendo en el puerto ' + port);
 });
