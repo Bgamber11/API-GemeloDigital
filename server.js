@@ -13,7 +13,7 @@ app.get('/api/estado', (req, res) => {
             "ultimoAcceso": "RFID"
         },
         "prensa": {
-            "estado": "TRABAJANDO",
+            "estado": "ERROR",
             "ciclos": 24
         },
         "generador": {
